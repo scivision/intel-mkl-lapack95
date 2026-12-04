@@ -62,7 +62,10 @@ message(STATUS "MAKE_EXECUTABLE: ${MAKE_EXECUTABLE}")
 
 set(LAPACK95_LIBRARY ${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}mkl_lapack95_${MKL_INTERFACE}${CMAKE_STATIC_LIBRARY_SUFFIX})
 set(LAPACK95_INCLUDE_DIR "${CMAKE_INSTALL_PREFIX}/include/mkl/intel64/${MKL_INTERFACE}")
-# no -j in build command as nmake doesn't have a parallel flag
+
+# no -j in build command since:
+# * nmake doesn't have a parallel flag
+# * GNU Make errors due to dependency ordering issue in the old makefile
 ExternalProject_Add(lapack95_proj
 SOURCE_DIR ${srcdir}
 BINARY_DIR ${srcdir}
