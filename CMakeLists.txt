@@ -46,9 +46,11 @@ message(STATUS "Intel MKL LAPACK95 Makefile: ${mkl_lapack95_makefile}")
 if(WIN32)
   set(names nmake)
   set(opts install_dir=${CMAKE_INSTALL_PREFIX})
+  set(LAPACK95_LIB_DIR ${CMAKE_INSTALL_PREFIX}/lib)
 else()
   set(names gmake make)
-  set(opts INSTALL_DIR=${CMAKE_INSTALL_PREFIX})
+  set(opts INSTALL_DIR=${CMAKE_INSTALL_PREFIX} mod95=lapack95.mod)
+  set(LAPACK95_LIB_DIR ${CMAKE_INSTALL_PREFIX}/lib/intel64)
 endif()
 
 find_program(MAKE_EXECUTABLE
@@ -60,7 +62,7 @@ REQUIRED
 
 message(STATUS "MAKE_EXECUTABLE: ${MAKE_EXECUTABLE}")
 
-set(LAPACK95_LIBRARY ${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}mkl_lapack95_${MKL_INTERFACE}${CMAKE_STATIC_LIBRARY_SUFFIX})
+set(LAPACK95_LIBRARY ${LAPACK95_LIB_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}mkl_lapack95_${MKL_INTERFACE}${CMAKE_STATIC_LIBRARY_SUFFIX})
 set(LAPACK95_INCLUDE_DIR "${CMAKE_INSTALL_PREFIX}/include/mkl/intel64/${MKL_INTERFACE}")
 
 # no -j in build command since:

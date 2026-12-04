@@ -12,6 +12,10 @@ cmake --build build
 cmake --test-dir build
 ```
 
+The Linux oneMKL LAPACK95 makefile may leave `mod95` undefined, which we correct in our CMakeLists.txt.
+The Linux makefile installs the library under `lib/intel64` and the modules
+under `include/mkl/intel64/[i]lp64`.
+
 ## Dev notes
 
 In recent releases with
