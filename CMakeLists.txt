@@ -16,8 +16,8 @@ endif()
 
 message(STATUS "MKLROOT: ${MKLROOT}")
 
+set(MKL_THREADING sequential)
 set(ENABLE_SYCL_COMPILER false)
-set(ENABLE_LAPACK95 true)
 if(int64)
   set(MKL_INTERFACE ilp64)
 else()
@@ -60,13 +60,41 @@ REQUIRED
 
 message(STATUS "MAKE_EXECUTABLE: ${MAKE_EXECUTABLE}")
 
+set(LAPACK95_LIBRARY ${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}mkl_lapack95_${MKL_INTERFACE}${CMAKE_STATIC_LIBRARY_SUFFIX})
+set(LAPACK95_INCLUDE_DIR "${CMAKE_INSTALL_PREFIX}/include/mkl/intel64/${MKL_INTERFACE}")
 # no -j in build command as nmake doesn't have a parallel flag
-ExternalProject_Add(lapack95
+ExternalProject_Add(lapack95_proj
 SOURCE_DIR ${srcdir}
 BINARY_DIR ${srcdir}
 CONFIGURE_HANDLED_BY_BUILD true
+BUILD_BYPRODUCTS ${LAPACK95_LIBRARY}
 CONFIGURE_COMMAND ""
 BUILD_COMMAND ${MAKE_EXECUTABLE} libintel64 interface=${MKL_INTERFACE} FC=${FC} -f ${mkl_lapack95_makefile} ${opts}
 INSTALL_COMMAND ""
+TEST_COMMAND ""
 USES_TERMINAL_BUILD true
 )
+
+file(MAKE_DIRECTORY ${LAPACK95_INCLUDE_DIR})
+# avoids missing directory error on defining imported target
+
+add_library(lapack95 INTERFACE IMPORTED)
+set_target_properties(lapack95 PROPERTIES
+  INTERFACE_INCLUDE_DIRECTORIES "${LAPACK95_INCLUDE_DIR}"
+  INTERFACE_LINK_LIBRARIES "${LAPACK95_LIBRARY}"
+  INTERFACE_COMPILE_DEFINITIONS "$<IF:$<BOOL:${int64}>,MKL_ILP64,MKL_LP64>"
+)
+target_link_libraries(lapack95 INTERFACE MKL::MKL)
+add_dependencies(lapack95 lapack95_proj)
+
+# LAPACK95 test problem using our just built lapack95
+
+enable_testing()
+
+add_executable(gbsv EXAMPLES1/la_gbsv_example.F90)
+target_link_libraries(gbsv PRIVATE lapack95)
+
+add_test(NAME gbsv COMMAND gbsv)
+set_property(TEST gbsv PROPERTY WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/EXAMPLES1)
+
+file(GENERATE OUTPUT .gitignore CONTENT "*")
