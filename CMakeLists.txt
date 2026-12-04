@@ -1,34 +1,47 @@
-cmake_minimum_required(VERSION 3.20.2...3.24)
+cmake_minimum_required(VERSION 3.25...4.5)
 
 project(LAPACK95MKL LANGUAGES Fortran)
+
+include(ExternalProject)
+
+option(int64 "Use 64-bit integers for MKL interface" OFF)
 
 if(NOT DEFINED ENV{MKLROOT})
   message(FATAL_ERROR "MKL not detected via MKLROOT environment variable")
 endif()
 
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-  message(FATAL_ERROR "Please specify the install prefix  via the -DCMAKE_INSTALL_PREFIX=<path> option")
+  set(CMAKE_INSTALL_PREFIX ${PROJECT_BINARY_DIR}/local CACHE PATH "Install prefix" FORCE)
 endif()
-
-cmake_path(CONVERT "$ENV{MKLROOT}" TO_CMAKE_PATH_LIST MKLROOT NORMALIZE)
 
 message(STATUS "MKLROOT: ${MKLROOT}")
 
-cmake_path(GET CMAKE_Fortran_COMPILER STEM FC)
+set(ENABLE_SYCL_COMPILER false)
+set(ENABLE_LAPACK95 true)
+if(int64)
+  set(MKL_INTERFACE ilp64)
+else()
+  set(MKL_INTERFACE lp64)
+endif()
+find_package(MKL CONFIG REQUIRED)
 
+# allows non-Intel compiler use
+cmake_path(GET CMAKE_Fortran_COMPILER STEM FC)
 message(STATUS "FC: ${FC}")
 
 include(ExternalProject)
 
-find_file(src
+find_file(mkl_lapack95_makefile
 NAMES makefile
-HINTS $ENV{MKLROOT}
-PATH_SUFFIXES interfaces/lapack95
+HINTS ${MKL_ROOT} $ENV{MKLROOT}
+PATH_SUFFIXES share/mkl/interfaces/lapack95 interfaces/lapack95
 NO_DEFAULT_PATH
 REQUIRED
 )
 
-cmake_path(GET src PARENT_PATH srcdir)
+cmake_path(GET mkl_lapack95_makefile PARENT_PATH srcdir)
+
+message(STATUS "Intel MKL LAPACK95 Makefile: ${mkl_lapack95_makefile}")
 
 if(WIN32)
   set(names nmake)
@@ -47,11 +60,13 @@ REQUIRED
 
 message(STATUS "MAKE_EXECUTABLE: ${MAKE_EXECUTABLE}")
 
+# no -j in build command as nmake doesn't have a parallel flag
 ExternalProject_Add(lapack95
 SOURCE_DIR ${srcdir}
 BINARY_DIR ${srcdir}
 CONFIGURE_HANDLED_BY_BUILD true
 CONFIGURE_COMMAND ""
-BUILD_COMMAND ${MAKE_EXECUTABLE} libintel64 interface=lp64 FC=${FC} -f ${src} ${opts}
+BUILD_COMMAND ${MAKE_EXECUTABLE} libintel64 interface=${MKL_INTERFACE} FC=${FC} -f ${mkl_lapack95_makefile} ${opts}
 INSTALL_COMMAND ""
+USES_TERMINAL_BUILD true
 )
